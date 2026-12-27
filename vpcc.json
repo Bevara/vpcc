@@ -1,22 +1,23 @@
 {
     "name": "vpcc",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "V-PCC point cloud decoder (MPEG, ISO/IEC 23090-5)",
     "filters": [
-        "vpccdec"
+        "vpccdec",
+        "vpccvideos"
     ],
-    "help": "This filter decodes point clouds compressed with MPEG V-PCC (ISO/IEC 23090-5), whose patches travel in HEVC videos, as MPEG's test model TMC2 writes them. It gives a PLY file, that mesh3d draws as a picture or as an interactive scene: name both. Of a sequence, the first cloud is decoded.",
+    "help": "This filter decodes point clouds compressed with MPEG V-PCC (ISO/IEC 23090-5), whose patches travel in HEVC videos, as MPEG's test model TMC2 writes them. The videos are decoded by another filter, libde265. It gives a PLY file, that mesh3d draws as a picture or as an interactive scene: name the three. Of a sequence, the first cloud is decoded.",
     "support": [
         "image"
     ],
     "sources": "https://codeload.github.com/Bevara/vpcc/zip/refs/heads/main",
     "projects": [
         "gpac",
-        "libde265",
         "mpeg-pcc-tmc2"
     ],
     "filter_source": {
-        "vpccdec": "dec_vpcc.c"
+        "vpccdec": "dec_vpcc.c",
+        "vpccvideos": "dec_vpcc.c"
     },
     "Format": [
         "V-PCC"
@@ -25,7 +26,8 @@
         "vpcc": "img"
     },
     "dependencies": {
-        "bevara:mesh3d": "^1.5.2"
+        "bevara:mesh3d": "^1.5.2",
+        "bevara:libde265": "^1.0.16"
     },
     "using": [
         "mm_solver_minimal_1.0.1",
@@ -49,7 +51,7 @@
     ],
     "patents": {
         "status": "licence-required",
-        "note": "MPEG V-PCC (ISO/IEC 23090-5, 2021) and HEVC, that codes its videos: patents of both apply, and the licences of the software used here grant none",
+        "note": "MPEG V-PCC (ISO/IEC 23090-5, 2021): patents apply, and the licences of the software used here grant none. HEVC, that codes its videos, is decoded by another module",
         "checked": "2026-12-26"
     }
 }

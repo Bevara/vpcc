@@ -3,7 +3,8 @@ This filter decodes point clouds compressed with V-PCC, MPEG's video-based point
 
 ## How to use it
 
-Name both filters: `with="vpcc_1;mesh3d_1"`. In an image the cloud is drawn from a
+Name the three filters: `with="vpcc_1;libde265_1;mesh3d_1"`. `libde265` decodes the videos of
+the cloud, `mesh3d` draws it. In an image the cloud is drawn from a
 fixed point of view; in an interactive canvas it is a scene that is turned by hand,
 which takes a full solver and mesh3d 1.5.2 or later, and shows 80,000 of its points at
 most.
@@ -19,7 +20,7 @@ its first bytes.
 
 | | Read | Not read |
 |---|---|---|
-| Videos | HEVC, 4:2:0 and 4:4:4, 8 bits and more | AVC and VVC; the screen content tools of HEVC; several videos packed into one |
+| Videos | HEVC, 4:2:0 and 4:4:4, 8 to 10 bits | AVC and VVC; more than 10 bits; the screen content tools of HEVC; several videos packed into one |
 | Geometry | one or two maps in one video or in two, relative or not, interleaved pixels, planes at 45 degrees, tiles | more than two maps |
 | Points out of the patches | raw points, points between two maps, in the main or in auxiliary videos | |
 | After the decoding | local reconstruction, smoothing of the positions and of the colours, synthesis of the occupancy | |
@@ -40,16 +41,10 @@ its first bytes.
 
 ## Licence and patents
 
-The module joins filter sources under LGPL-2.1-or-later, libde265 under
-LGPL-3.0-or-later and algorithms of the test model, under BSD-3-Clause: see `LICENCE`.
+The module joins filter sources under LGPL-2.1-or-later and algorithms of the test model,
+under BSD-3-Clause: see `LICENCE`. libde265 is another module, under its own licence.
 None of these licences grants patent rights. V-PCC is a recent standard, its videos are
 coded in HEVC, and using it may take licences from the holders of patents on both.
-
-## Building the library
-
-`lib/libde265.a` is libde265, unmodified, built with WebAssembly exceptions and on the
-module's own copy of the C++ library; `build_thirdparties.sh`, in the third-party
-libraries of the player, builds it.
 
 ## Requirements
 

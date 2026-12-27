@@ -88,37 +88,97 @@ static int copy_points(const VpccPoints *from, VpccPoints *to)
 	return 1;
 }
 
-int vpcc_decode(const uint8_t *data, size_t size, VpccCloud *cloud)
+struct VpccJob
 {
 	VpccStream s;
+	VpccCloud *cloud;
+};
+
+VpccJob *vpcc_open(const uint8_t *data, size_t size, VpccCloud *cloud, int *err)
+{
+	VpccJob *job = (VpccJob *)calloc(1, sizeof(VpccJob));
+	memset(cloud, 0, sizeof(*cloud));
+	if (!job)
+	{
+		*err = VPCC_ERR_MEMORY;
+		return NULL;
+	}
+	job->cloud = cloud;
+	job->s.message = cloud->message;
+	*err = vpcc_parse(data, size, &job->s);
+	if (!*err)
+		*err = vpcc_videos_find(&job->s);
+	if (!*err)
+		return job;
+	vpcc_end(job);
+	return NULL;
+}
+
+void vpcc_end(VpccJob *job)
+{
+	if (!job)
+		return;
+	vpcc_videos_free(&job->s);
+	vpcc_close(&job->s);
+	free(job);
+}
+
+int vpcc_videos(const VpccJob *job)
+{
+	return job->s.videos;
+}
+
+void vpcc_video_info(const VpccJob *job, int video, VpccVideoInfo *info)
+{
+	const VpccVideo *v = &job->s.video[video];
+	info->width = v->width;
+	info->height = v->height;
+	info->chroma = v->chroma;
+	info->depth = v->depth;
+	info->config = v->config;
+	info->config_size = v->config_size;
+}
+
+int vpcc_wanted(const VpccJob *job, int video)
+{
+	return job->s.video[video].want - job->s.video[video].have;
+}
+
+int vpcc_next(VpccJob *job, int video, const uint8_t **data, size_t *size)
+{
+	return vpcc_video_next(&job->s, &job->s.video[video], data, size);
+}
+
+int vpcc_picture(VpccJob *job, int video, const VpccDecoded *decoded)
+{
+	return vpcc_video_put(&job->s, &job->s.video[video], decoded);
+}
+
+int vpcc_finish(VpccJob *job)
+{
+	VpccStream *s = &job->s;
 	VpccPoints points, before;
 	int colours = 0, rgb = 0, err;
-	memset(cloud, 0, sizeof(*cloud));
-	memset(&s, 0, sizeof(s));
 	memset(&points, 0, sizeof(points));
 	memset(&before, 0, sizeof(before));
-	s.message = cloud->message;
-	err = vpcc_parse(data, size, &s);
-	if (!err)
-		err = vpcc_reconstruct(&s, &points, &colours, &rgb);
+	err = vpcc_reconstruct(s, &points, &colours, &rgb);
 	if (!err && !points.count)
 		err = VPCC_ERR_EMPTY;
-	if (!err && s.post.smooth && (s.seq.reconstruction == 1))
+	if (!err && s->post.smooth && (s->seq.reconstruction == 1))
 	{
 		if (colours && !copy_points(&points, &before))
 			err = VPCC_ERR_MEMORY;
 		if (!err)
-			err = vpcc_smooth_geometry(&points, &s.post);
+			err = vpcc_smooth_geometry(&points, &s->post);
 		if (!err && colours)
 			err = vpcc_recolour(&before, &points, rgb);
 	}
-	if (!err && colours && s.post.colour && s.seq.reconstruction)
-		err = vpcc_smooth_colour(&points, &s.post, s.seq.geo_depth3d);
+	if (!err && colours && s->post.colour && s->seq.reconstruction)
+		err = vpcc_smooth_colour(&points, &s->post, s->seq.geo_depth3d);
 	if (!err)
-		err = write_ply(&points, colours, rgb, cloud);
+		err = write_ply(&points, colours, rgb, job->cloud);
 	vpcc_points_free(&points);
 	vpcc_points_free(&before);
-	vpcc_close(&s);
 	return err;
 }
 

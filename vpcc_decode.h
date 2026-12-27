@@ -33,8 +33,41 @@ typedef struct
 
 /* 1 when the bytes may be a V-PCC sample stream */
 int vpcc_probe(const uint8_t *data, size_t size);
-/* the first cloud of the stream */
-int vpcc_decode(const uint8_t *data, size_t size, VpccCloud *cloud);
+
+/* The decoding of the first cloud of a stream. Its videos are decoded elsewhere:
+   vpcc_open() finds them, vpcc_next() gives their access units, vpcc_picture()
+   takes their pictures, and vpcc_finish() makes the cloud of them. The data stays
+   where it is until vpcc_end(). */
+typedef struct VpccJob VpccJob;
+
+typedef struct
+{
+	uint32_t width, height;
+	int chroma, depth; /* 0 to 3, 8 or 10 */
+	const uint8_t *config; /* as in the box hvcC, the length of a NAL unit on 4 bytes */
+	size_t config_size;
+} VpccVideoInfo;
+
+typedef struct
+{
+	const uint8_t *plane[3];
+	uint32_t stride[3]; /* in bytes */
+	uint32_t width, height;
+	int chroma; /* 1 to 3 */
+	int bits;	/* above 8, two bytes per sample, the lowest first */
+} VpccDecoded;
+
+VpccJob *vpcc_open(const uint8_t *data, size_t size, VpccCloud *cloud, int *err);
+int vpcc_videos(const VpccJob *job);
+void vpcc_video_info(const VpccJob *job, int video, VpccVideoInfo *info);
+/* the next access unit of a video, 0 at its end */
+int vpcc_next(VpccJob *job, int video, const uint8_t **data, size_t *size);
+/* the pictures the video still lacks */
+int vpcc_wanted(const VpccJob *job, int video);
+/* the next picture of a video, in the order they are shown */
+int vpcc_picture(VpccJob *job, int video, const VpccDecoded *decoded);
+int vpcc_finish(VpccJob *job);
+void vpcc_end(VpccJob *job);
 void vpcc_free(VpccCloud *cloud);
 
 #ifdef __cplusplus

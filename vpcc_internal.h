@@ -111,6 +111,8 @@ typedef struct
 	uint32_t tiles;
 	VpccPost post;
 	char *message;
+	struct VpccVideo *video;
+	int videos;
 } VpccStream;
 
 int vpcc_parse(const uint8_t *data, size_t size, VpccStream *s);
@@ -124,8 +126,27 @@ typedef struct
 	int full;
 } VpccPicture;
 
-/* The first pictures of a video, want of them, their samples brought to the bit
-   depth the sequence gives. */
+/* A video of the stream, that another filter decodes, and its first pictures,
+   their samples brought to the bit depth the sequence gives. */
+typedef struct VpccVideo
+{
+	int type, map, aux;
+	int want, have;
+	VpccPicture picture[2];
+	uint32_t unit; /* where the reading is: a unit, and a place in it */
+	size_t pos;
+	uint32_t width, height;
+	int chroma, depth;
+	uint8_t *config;
+	size_t config_size;
+} VpccVideo;
+
+/* the list of the videos the first cloud needs */
+int vpcc_videos_find(VpccStream *s);
+void vpcc_videos_free(VpccStream *s);
+int vpcc_video_next(const VpccStream *s, VpccVideo *v, const uint8_t **data, size_t *size);
+int vpcc_video_put(const VpccStream *s, VpccVideo *v, const VpccDecoded *in);
+/* takes the pictures of a decoded video */
 int vpcc_video(const VpccStream *s, int type, int map, int aux, VpccPicture *picture, int want);
 void vpcc_picture_free(VpccPicture *picture);
 
